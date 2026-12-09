@@ -1,31 +1,26 @@
-IMPL.sort((a,b)=>b.k-a.k);
 const nf=new Intl.NumberFormat('pt-BR'),n2=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const M=D.meses,L=M.length-1,sum=a=>a.reduce((s,v)=>s+(v||0),0);
+// Implementos por mês: vem da API como {Mês:[...]}; no fallback local (dados.js) é uma lista única do último mês
+const IM=window.IMPL_M||{[M[L]]:IMPL};
+let mesDet=M[L];
 const views=['Geral',...D.ops,'Comparar todas'];let sel='Geral';
 const idx=o=>D.ops.indexOf(o);
 const lbl={id:'lbl',afterDatasetsDraw(ch){const c=ch.ctx;ch.data.datasets.forEach((ds,i)=>{if(!ds.showLbl)return;ch.getDatasetMeta(i).data.forEach((p,j)=>{const v=ds.data[j];if(v==null)return;c.save();c.font='600 12px Barlow,sans-serif';c.fillStyle=ds.borderColor;c.textAlign='center';c.fillText(n2.format(v),p.x,p.y+(ds.lblBelow?18:-9));c.restore();});});}};
 const GRP=['GRANELEIRO - SR RODOTREM','GRANELEIRO BOBINEIRA - SR BITREM','GRANELEIRO GRANEL - SR BITREM'];
-const GRP_NAME='GRANELEIRO RODOTREM + BITREM';
 let juntar=false;
-function rows(){
- if(!juntar)return IMPL.map(r=>({...r}));
- const mem=IMPL.filter(r=>GRP.includes(r.n));
- const k=mem.reduce((s,r)=>s+r.k,0),lit=mem.reduce((s,r)=>s+r.k/r.m,0);
- const out=IMPL.filter(r=>!GRP.includes(r.n)).map(r=>({...r}));
- out.push({n:GRP_NAME,m:k/lit,k:k,grp:mem});
- return out.sort((x,y)=>y.k-x.k);
-}
 function showDet(){
  const d=document.getElementById('det');
  const st=r=>`<tr class="g"><td>${r.t}</td><td>${nf.format(Math.round(r.k))}</td><td>${n2.format(r.m)}</td><td></td></tr>`;
- const sumOf=(a,t)=>{const k=a.reduce((s,r)=>s+r.k,0),l=a.reduce((s,r)=>s+r.k/r.m,0);return{t,k,m:k/l,n:a.length}};
+ const sumOf=(a,t)=>{const k=a.reduce((s,r)=>s+r.k,0),l=a.reduce((s,r)=>s+r.k/r.m,0);return{t,k,m:l?k/l:0,n:a.length}};
  const line=(r,mx,cor)=>`<tr><td>${r.n}</td><td>${nf.format(Math.round(r.k))}</td><td>${n2.format(r.m)}</td><td class="bar"><i style="width:${r.k/mx*100}%${cor?';background:'+cor:''}"></i></td></tr>`;
  const head='<div class="tw" style="margin-top:10px"><table><thead><tr><th>Implemento</th><th>Km rodado</th><th>Média (km/l)</th><th></th></tr></thead><tbody>';
  const btn=`<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="fj" aria-pressed="${juntar}" style="${juntar?'background:var(--ink);color:var(--bg);border-color:var(--ink)':''}">${juntar?'✓ ':''}Segmentar Rodotrem/Bitrem</button><button id="fx">Fechar</button></div>`;
- const title=`<h2>Carga Seca – ${M[L]}: detalhe por implemento</h2>`;
- const ord=IMPL.slice().sort((x,y)=>y.k-x.k),mx=Math.max(...ord.map(r=>r.k));
- if(!juntar){
+ const title=`<h2>Carga Seca – ${mesDet}: detalhe por implemento</h2>`;
+ const ord=(IM[mesDet]||[]).slice().sort((x,y)=>y.k-x.k),mx=Math.max(1,...ord.map(r=>r.k));
+ if(!ord.length){
+  d.innerHTML=`<div class="hd2"><div>${title}<p class="hint">Sem detalhe de implementos para ${mesDet}.</p></div><button id="fx">Fechar</button></div>`;
+ }else if(!juntar){
   const T=sumOf(ord,'Total');
   d.innerHTML=`<div class="hd2"><div>${title}<p class="hint">${nf.format(Math.round(T.k))} km · média ${n2.format(T.m)} km/l · ${ord.length} implementos</p></div>${btn}</div>${head}${ord.map(r=>line(r,mx)).join('')}${st(T)}</tbody></table></div>`;
  }else{
@@ -43,15 +38,17 @@ function showDet(){
  }
  d.classList.add('on');
  document.getElementById('fx').onclick=()=>d.classList.remove('on');
- document.getElementById('fj').onclick=()=>{juntar=!juntar;showDet();};
+ const fj=document.getElementById('fj');if(fj)fj.onclick=()=>{juntar=!juntar;showDet();};
  d.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
-const isCS=(ch,e)=>{const h=ch.getElementsAtEventForMode(e,'nearest',{intersect:true},false)[0];return h&&ch.data.datasets[h.datasetIndex].label==='Carga Seca'&&h.index===L};
+// índice do mês clicado na coluna de Carga Seca (só se houver detalhe de implementos para esse mês)
+const csIdx=(ch,e)=>{const h=ch.getElementsAtEventForMode(e,'nearest',{intersect:true},false)[0];
+ return(h&&ch.data.datasets[h.datasetIndex].label==='Carga Seca'&&(IM[M[h.index]]||[]).length)?h.index:null};
 function kpis(){
  const o=D.km[sel]?sel:'Geral',km=D.km[o],md=D.med[o];
- const lit=sum(km.map((k,j)=>k?k/md[j]:0));
+ const lit=sum(km.map((k,j)=>k&&md[j]?k/md[j]:0));
  let j=L;while(j>0&&km[j]==null)j--;
- document.getElementById('kpis').innerHTML=[[nf.format(sum(km)),'Km no período'],[n2.format(sum(km)/lit),'Média do período (km/l)'],[nf.format(D.veic[o][j]),'Veículos em '+M[j]]]
+ document.getElementById('kpis').innerHTML=[[nf.format(sum(km)),'Km no período'],[n2.format(lit?sum(km)/lit:0),'Média do período (km/l)'],[nf.format(D.veic[o][j]||0),'Veículos em '+M[j]]]
  .map(k=>`<div class="card kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
 }
 function render(){
@@ -61,7 +58,7 @@ function render(){
  const stackOps=all?D.ops:[sel];
  const base={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'}}};
  new Chart('km',{type:'bar',data:{labels:M,datasets:stackOps.map(o=>({label:o,data:D.km[o],backgroundColor:css('--c'+idx(o)),stack:'a'}))},
-  options:{...base,onClick:(e,a,ch)=>{if(isCS(ch,e.native))showDet();},onHover:(e,a,ch)=>{e.native.target.style.cursor=isCS(ch,e.native)?'pointer':'default';},scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:v=>nf.format(v)}}},
+  options:{...base,onClick:(e,a,ch)=>{const i=csIdx(ch,e.native);if(i!=null){mesDet=M[i];showDet();}},onHover:(e,a,ch)=>{e.native.target.style.cursor=csIdx(ch,e.native)!=null?'pointer':'default';},scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:v=>nf.format(v)}}},
   plugins:{legend:{display:stackOps.length>1,position:'bottom'},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${nf.format(c.parsed.y||0)} km`}}}}});
  const lines=(sel==='Geral'||sel==='Comparar todas')?[{label:'Geral',o:'Geral',c:css('--geral'),w:4}]:[];
  if(sel==='Comparar todas')D.ops.forEach(o=>lines.push({label:o,o,c:css('--c'+idx(o)),w:2}));
