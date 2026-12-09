@@ -19,10 +19,20 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 const API="https://script.google.com/macros/s/AKfycbxJtNHECTyGBFCmCVFQINn6wKzjNQpdz5tTcIBn3ia-gCpKbdhnut-sGvVe3_ZmDT7bbQ/exec";
-const load=src=>new Promise((ok,err)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=err;document.body.appendChild(s);});
-fetch(API)
- .then(r=>{if(!r.ok)throw new Error(r.status);return r.json();})
- .then(j=>{window.D=j.dados;window.IMPL=j.implementos;return load('js/app.js');})
- .catch(e=>{console.warn('Sheets indisponível, usando dados locais',e);return load('data/dados.js').then(()=>load('js/app.js'));});
+const load=src=>new Promise((ok,err)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>err(new Error('Falha ao carregar '+src));document.body.appendChild(s);});
+// 1) tenta a planilha (com limite de 8s); se falhar OU vier num formato inesperado, usa os dados locais
+const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),8000);
+fetch(API,{signal:ctrl.signal})
+ .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+ .then(j=>{
+  const d=j&&j.dados;
+  if(!d||!d.meses||!d.ops||!d.km||!d.med||!Array.isArray(j.implementos))throw new Error('Resposta da API em formato inesperado');
+  window.D=d;window.IMPL=j.implementos;
+ })
+ .catch(e=>{console.warn('Sheets indisponível, usando dados locais',e);return load('data/dados.js');})
+ .finally(()=>clearTimeout(timer))
+ // 2) com os dados prontos, carrega o dashboard
+ .then(()=>load('js/app.js'))
+ .catch(e=>{console.error(e);document.getElementById('det').innerHTML='<p class="hint">Não foi possível carregar os dados. Abra o console (F12) para ver o erro.</p>';});
 </script>
 </body></html>
