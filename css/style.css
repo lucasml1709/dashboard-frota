@@ -30,5 +30,5 @@ td.na{color:var(--mut)}
 #det{display:none;margin-bottom:12px}#det.on{display:block}
 #det .hd2{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 #det button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:4px 12px;font:500 13px Barlow,sans-serif;cursor:pointer}
-.det-mes{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--mut);font-size:13px}.det-mes select{border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);padding:5px 10px;font:500 14px Barlow,sans-serif}
+.det-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.det-actions select{border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);padding:5px 10px;font:500 14px Barlow,sans-serif}
 #det td.bar{min-width:140px;padding:0 10px}#det td.bar i{display:block;height:10px;border-radius:2px;background:var(--c2)}

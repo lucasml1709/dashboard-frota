@@ -16,15 +16,15 @@ function showDet(){
  const sumOf=(a,t)=>{const k=a.reduce((s,r)=>s+r.k,0),l=a.reduce((s,r)=>s+r.k/r.m,0);return{t,k,m:l?k/l:0,n:a.length}};
  const line=(r,mx,cor)=>`<tr><td>${r.n}</td><td>${nf.format(Math.round(r.k))}</td><td>${n2.format(r.m)}</td><td class="bar"><i style="width:${r.k/mx*100}%${cor?';background:'+cor:''}"></i></td></tr>`;
  const head='<div class="tw" style="margin-top:10px"><table><thead><tr><th>Implemento</th><th>Km rodado</th><th>Média (km/l)</th><th></th></tr></thead><tbody>';
- const btn=`<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="fj" aria-pressed="${juntar}" style="${juntar?'background:var(--ink);color:var(--bg);border-color:var(--ink)':''}">${juntar?'✓ ':''}Segmentar Rodotrem/Bitrem</button><button id="fx">Fechar</button></div>`;
  const title=`<h2>Carga Seca – ${mesDet}: detalhe por implemento</h2>`;
- const filtroMes=`<label class="det-mes">Mês do detalhe <select id="mesDet">${mesesComDetalhe.map(m=>`<option value="${m}"${m===mesDet?' selected':''}>${m}</option>`).join('')}</select></label>`;
+ const filtroMes=`<select id="mesDet" aria-label="Mês" title="Mês">${mesesComDetalhe.map(m=>`<option value="${m}"${m===mesDet?' selected':''}>${m}</option>`).join('')}</select>`;
+ const btn=`<div class="det-actions">${filtroMes}<button id="fj" aria-pressed="${juntar}" style="${juntar?'background:var(--ink);color:var(--bg);border-color:var(--ink)':''}">${juntar?'✓ ':''}Segmentar Rodotrem/Bitrem</button><button id="fx">Fechar</button></div>`;
  const ord=(IM[mesDet]||[]).slice().sort((x,y)=>y.k-x.k),mx=Math.max(1,...ord.map(r=>r.k));
  if(!ord.length){
-  d.innerHTML=`<div class="hd2"><div>${title}<p class="hint">Sem detalhe de implementos para ${mesDet}.</p>${filtroMes}</div><button id="fx">Fechar</button></div>`;
+  d.innerHTML=`<div class="hd2"><div>${title}<p class="hint">Sem detalhe de implementos para ${mesDet}.</p></div><div class="det-actions">${filtroMes}<button id="fx">Fechar</button></div></div>`;
  }else if(!juntar){
   const T=sumOf(ord,'Total');
-  d.innerHTML=`<div class="hd2"><div>${title}<p class="hint">${nf.format(Math.round(T.k))} km · média ${n2.format(T.m)} km/l · ${ord.length} implementos</p>${filtroMes}</div>${btn}</div>${head}${ord.map(r=>line(r,mx)).join('')}${st(T)}</tbody></table></div>`;
+  d.innerHTML=`<div class="hd2"><div>${title}<p class="hint">${nf.format(Math.round(T.k))} km · média ${n2.format(T.m)} km/l · ${ord.length} implementos</p></div>${btn}</div>${head}${ord.map(r=>line(r,mx)).join('')}${st(T)}</tbody></table></div>`;
  }else{
   const G=ord.filter(r=>GRP.includes(r.n)),O=ord.filter(r=>!GRP.includes(r.n));
   const sg=sumOf(G,'Rodotrem + Bitrem'),so=sumOf(O,'Demais implementos');
@@ -35,7 +35,7 @@ function showDet(){
     <div style="display:flex;gap:12px;text-align:right"><div style="border:1px solid var(--line);border-radius:6px;padding:6px 14px"><b style="display:block;font:700 30px/1.1 'Barlow Condensed',sans-serif">${nf.format(Math.round(x.k))}</b><span class="hint">km rodado</span></div><div style="border:1px solid var(--line);border-radius:6px;padding:6px 14px"><b style="display:block;font:700 30px/1.1 'Barlow Condensed',sans-serif;color:${c}">${n2.format(x.m)}</b><span class="hint">média km/l</span></div></div>
    </div>
    <div class="tw" style="margin-top:8px"><table><thead><tr><th>Implemento</th><th>Km rodado</th><th>Média (km/l)</th></tr></thead><tbody>${list.map(rw).join('')}</tbody></table></div></div>`;
-  d.innerHTML=`<div class="hd2"><div>${title}<p class="hint">Médias separadas: Rodotrem + Bitrem × demais implementos</p>${filtroMes}</div>${btn}</div>
+  d.innerHTML=`<div class="hd2"><div>${title}<p class="hint">Médias separadas: Rodotrem + Bitrem × demais implementos</p></div>${btn}</div>
   ${panel(sg,'var(--c1)',G)}${panel(so,'var(--c0)',O)}`;
  }
  d.classList.add('on');
