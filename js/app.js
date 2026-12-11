@@ -4,6 +4,7 @@ const M=D.meses,L=M.length-1,sum=a=>a.reduce((s,v)=>s+(v||0),0);
 // Implementos por mês: vem da API como {Mês:[...]}; no fallback local (dados.js) é uma lista única do último mês
 const IM=window.IMPL_M||{[M[L]]:IMPL};
 let mesDet=M[L];
+const mesesComDetalhe=M.filter(m=>(IM[m]||[]).length>0);
 const views=['Geral',...D.ops,'Comparar todas'];let sel='Geral';
 const idx=o=>D.ops.indexOf(o);
 const lbl={id:'lbl',afterDatasetsDraw(ch){const c=ch.ctx;ch.data.datasets.forEach((ds,i)=>{if(!ds.showLbl)return;ch.getDatasetMeta(i).data.forEach((p,j)=>{const v=ds.data[j];if(v==null)return;c.save();c.font='600 12px Barlow,sans-serif';c.fillStyle=ds.borderColor;c.textAlign='center';c.fillText(n2.format(v),p.x,p.y+(ds.lblBelow?18:-9));c.restore();});});}};
@@ -17,12 +18,13 @@ function showDet(){
  const head='<div class="tw" style="margin-top:10px"><table><thead><tr><th>Implemento</th><th>Km rodado</th><th>Média (km/l)</th><th></th></tr></thead><tbody>';
  const btn=`<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="fj" aria-pressed="${juntar}" style="${juntar?'background:var(--ink);color:var(--bg);border-color:var(--ink)':''}">${juntar?'✓ ':''}Segmentar Rodotrem/Bitrem</button><button id="fx">Fechar</button></div>`;
  const title=`<h2>Carga Seca – ${mesDet}: detalhe por implemento</h2>`;
+ const filtroMes=`<label class="det-mes">Mês do detalhe <select id="mesDet">${mesesComDetalhe.map(m=>`<option value="${m}"${m===mesDet?' selected':''}>${m}</option>`).join('')}</select></label>`;
  const ord=(IM[mesDet]||[]).slice().sort((x,y)=>y.k-x.k),mx=Math.max(1,...ord.map(r=>r.k));
  if(!ord.length){
-  d.innerHTML=`<div class="hd2"><div>${title}<p class="hint">Sem detalhe de implementos para ${mesDet}.</p></div><button id="fx">Fechar</button></div>`;
+  d.innerHTML=`<div class="hd2"><div>${title}<p class="hint">Sem detalhe de implementos para ${mesDet}.</p>${filtroMes}</div><button id="fx">Fechar</button></div>`;
  }else if(!juntar){
   const T=sumOf(ord,'Total');
-  d.innerHTML=`<div class="hd2"><div>${title}<p class="hint">${nf.format(Math.round(T.k))} km · média ${n2.format(T.m)} km/l · ${ord.length} implementos</p></div>${btn}</div>${head}${ord.map(r=>line(r,mx)).join('')}${st(T)}</tbody></table></div>`;
+  d.innerHTML=`<div class="hd2"><div>${title}<p class="hint">${nf.format(Math.round(T.k))} km · média ${n2.format(T.m)} km/l · ${ord.length} implementos</p>${filtroMes}</div>${btn}</div>${head}${ord.map(r=>line(r,mx)).join('')}${st(T)}</tbody></table></div>`;
  }else{
   const G=ord.filter(r=>GRP.includes(r.n)),O=ord.filter(r=>!GRP.includes(r.n));
   const sg=sumOf(G,'Rodotrem + Bitrem'),so=sumOf(O,'Demais implementos');
@@ -33,10 +35,11 @@ function showDet(){
     <div style="display:flex;gap:12px;text-align:right"><div style="border:1px solid var(--line);border-radius:6px;padding:6px 14px"><b style="display:block;font:700 30px/1.1 'Barlow Condensed',sans-serif">${nf.format(Math.round(x.k))}</b><span class="hint">km rodado</span></div><div style="border:1px solid var(--line);border-radius:6px;padding:6px 14px"><b style="display:block;font:700 30px/1.1 'Barlow Condensed',sans-serif;color:${c}">${n2.format(x.m)}</b><span class="hint">média km/l</span></div></div>
    </div>
    <div class="tw" style="margin-top:8px"><table><thead><tr><th>Implemento</th><th>Km rodado</th><th>Média (km/l)</th></tr></thead><tbody>${list.map(rw).join('')}</tbody></table></div></div>`;
-  d.innerHTML=`<div class="hd2"><div>${title}<p class="hint">Médias separadas: Rodotrem + Bitrem × demais implementos</p></div>${btn}</div>
+  d.innerHTML=`<div class="hd2"><div>${title}<p class="hint">Médias separadas: Rodotrem + Bitrem × demais implementos</p>${filtroMes}</div>${btn}</div>
   ${panel(sg,'var(--c1)',G)}${panel(so,'var(--c0)',O)}`;
  }
  d.classList.add('on');
+ const selectMes=document.getElementById('mesDet');if(selectMes)selectMes.onchange=()=>{mesDet=selectMes.value;showDet();};
  document.getElementById('fx').onclick=()=>d.classList.remove('on');
  const fj=document.getElementById('fj');if(fj)fj.onclick=()=>{juntar=!juntar;showDet();};
  d.scrollIntoView({behavior:'smooth',block:'nearest'});
