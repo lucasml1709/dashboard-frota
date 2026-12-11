@@ -8,7 +8,7 @@ const mesesComDetalhe=M.filter(m=>(IM[m]||[]).length>0);
 const views=['Geral',...D.ops,'Comparar todas'];let sel='Geral';
 const idx=o=>D.ops.indexOf(o);
 const lbl={id:'lbl',afterDatasetsDraw(ch){const c=ch.ctx;ch.data.datasets.forEach((ds,i)=>{if(!ds.showLbl)return;ch.getDatasetMeta(i).data.forEach((p,j)=>{const v=ds.data[j];if(v==null)return;c.save();c.font='600 12px Barlow,sans-serif';c.fillStyle=ds.borderColor;c.textAlign='center';c.fillText(n2.format(v),p.x,p.y+(ds.lblBelow?18:-9));c.restore();});});}};
-const GRP=['GRANELEIRO - SR RODOTREM','GRANELEIRO BOBINEIRA - SR BITREM','GRANELEIRO GRANEL - SR BITREM'];
+const isRodotremBitrem=r=>/\b(RODOTREM|BITREM)\b/i.test(r.n||'');
 let juntar=false;
 function showDet(){
  const d=document.getElementById('det');
@@ -26,7 +26,7 @@ function showDet(){
   const T=sumOf(ord,'Total');
   d.innerHTML=`<div class="hd2"><div>${title}<p class="hint">${nf.format(Math.round(T.k))} km · média ${n2.format(T.m)} km/l · ${ord.length} implementos</p></div>${btn}</div>${head}${ord.map(r=>line(r,mx)).join('')}${st(T)}</tbody></table></div>`;
  }else{
-  const G=ord.filter(r=>GRP.includes(r.n)),O=ord.filter(r=>!GRP.includes(r.n));
+  const G=ord.filter(isRodotremBitrem),O=ord.filter(r=>!isRodotremBitrem(r));
   const sg=sumOf(G,'Rodotrem + Bitrem'),so=sumOf(O,'Demais implementos');
   const rw=r=>`<tr><td>${r.n}</td><td>${nf.format(Math.round(r.k))}</td><td>${n2.format(r.m)}</td></tr>`;
   const panel=(x,c,list)=>`<div style="border:1px solid var(--line);border-top:4px solid ${c};border-radius:6px;padding:14px 16px;margin-top:12px">
